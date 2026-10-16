@@ -1,0 +1,59 @@
+# Frozen-backbone linear probing template for 47-label diagnostic evaluation.
+
+use_text: false
+use_image: true
+num_classes: 47
+
+image:
+  model: MedNeXt
+  img_dim: 1024
+  target_shape: [32, 256, 256]
+  target_spacing: [5.0, 1.0, 1.0]
+  modalities: ['T1', 'T2', 'FLAIR', 'DWI', 'ADC', 'T1_TRA_C', 'T1_SAG', 'T1_SAG_C']
+  model_size: L
+  grn: true
+  do_res: true
+
+contrastive:
+  proj_dim: 512
+
+loss:
+  contrastive_weight: 0.0
+  classification_weight: 1.0
+
+metrics:
+  best: macro_auc
+  threshold_strategy: max_f1
+  score_source: probability
+
+trainer:
+  linear_probe: true
+  batch_size: 12
+  accumulation_steps: 2
+  epochs: 50
+  eval_epochs: 1
+  lr: 1.0e-3
+  weight_decay: 1.0e-6
+  use_amp: true
+  num_workers: 8
+  early_stopping_patience: 8
+  early_stopping_metric: macro_auc
+  early_stopping_mode: max
+  early_stopping_min_delta: 0.001
+  fail_on_bad_pretrained_load: true
+
+pretrained:
+  exclude_prefixes: ['abnormality_classifier.']
+
+dataset:
+  image_folder: /path/to/pretraining/images
+  train_file: /path/to/splits/train.json
+  val_file: /path/to/splits/validation.json
+  test_file: /path/to/splits/test.json
+  multilabel: true
+  class_list_file: /path/to/class_list.txt
+
+save:
+  checkpoint_dir: runs/linear_probe_mednext/checkpoints
+  log_dir: runs/linear_probe_mednext/logs
+

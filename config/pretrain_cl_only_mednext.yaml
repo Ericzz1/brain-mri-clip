@@ -1,0 +1,65 @@
+use_text: true
+use_image: true
+num_classes: 47
+
+image:
+  model: MedNeXt
+  img_dim: 1024
+  target_shape: [32, 256, 256]        
+  target_spacing: [5.0, 1.0, 1.0]   
+  modalities: ['T1', 'T2', 'FLAIR', 'DWI', 'ADC', 'T1_TRA_C', 'T1_SAG', 'T1_SAG_C']
+  drop_modals: ['T1', 'T2', 'FLAIR', 'DWI', 'ADC', 'T1_TRA_C', 'T1_SAG', 'T1_SAG_C']
+  dropout_prob: [0.1, 0.5, 0.1, 0.6, 0.5, 0.1, 0.3, 0.1]
+  model_size: L
+  grn: true
+  do_res: true
+
+text:
+  model_path: /path/to/local/chinese-roberta
+  hidden_dim: 1024
+  max_length: 512
+  pooling: cls
+
+contrastive:
+  proj_dim: 512
+
+loss:
+  contrastive_weight: 1.0
+  classification_weight: 0.0
+
+metrics:
+  best: macro_auc
+  retrieval: true
+  threshold_strategy: max_f1
+  score_source: similarity
+
+trainer:
+  batch_size: 12
+  accumulation_steps: 4
+  epochs: 100
+  eval_epochs: 1
+  lr: 1.0e-4
+  text_lr_mult: 0.1
+  weight_decay: 1.0e-6
+  use_amp: true
+  num_workers: 8
+  early_stopping_patience: 0
+  early_stopping_metric: macro_auc
+  early_stopping_mode: max
+  early_stopping_min_delta: 0.001
+
+dataset:
+  image_folder: /path/to/pretraining/images
+  train_file: /path/to/splits/train.json
+  val_file: /path/to/splits/validation.json
+  test_file: /path/to/splits/test.json
+  multilabel: true
+  class_list_file: /path/to/class_list.txt
+
+query:
+  caption_file: /path/to/class_prompts.json
+
+save:
+  checkpoint_dir: runs/cl_only_mednext/checkpoints
+  log_dir: runs/cl_only_mednext/logs
+

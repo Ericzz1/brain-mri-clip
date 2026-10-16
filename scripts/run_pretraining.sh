@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+CONFIG="${1:?Usage: bash scripts/run_pretraining.sh <config.yaml> [gpus] [seed]}"
+GPUS="${2:-8}"
+SEED="${3:-42}"
+CONFIG="$(python "$ROOT/utils/run_artifacts.py" resolve "$CONFIG")"
+RUN_NAME="${RUN_NAME:-$(basename "${CONFIG%.yaml}")_seed${SEED}}"
+OUT_DIR="${OUT_DIR:-$ROOT/runs/$RUN_NAME}"
+OUT_DIR="$(python "$ROOT/utils/run_artifacts.py" reserve "$OUT_DIR")"
+TMP_CFG="$OUT_DIR/config.runtime.yaml"
+mkdir -p "$OUT_DIR/checkpoints" "$OUT_DIR/logs"
+
+DS_CONFIG="$(python "$ROOT/utils/launcher_config.py" --task pretrain \
+  --config "$CONFIG" --output "$TMP_CFG" --output-dir "$OUT_DIR" --seed "$SEED" --root "$ROOT")"
+printf 'Run directory: %s\n' "$OUT_DIR"
+
+cd "$ROOT"
+export PYTHONPATH="$ROOT:${PYTHONPATH:-}"
+export TOKENIZERS_PARALLELISM=false
+
+"${DEEPSPEED_BIN:-deepspeed}" --num_gpus "$GPUS" "$ROOT/train.py" \
+  --mode train \
+  --config "$TMP_CFG" \
+  --deepspeed_config "$DS_CONFIG"

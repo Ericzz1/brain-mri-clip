@@ -1,0 +1,53 @@
+# Downstream classification with a pretrained visual encoder.
+
+dataset_info:
+  adni:
+    include_class_names: ['NC', 'MCI']
+    class_name_label_map: {NC: 0, MCI: 1}
+    suffixes: ['.nii.gz']
+    keys: ['T1']
+  brats:
+    class_name_label_map: {LGG: 0, HGG: 1}
+    suffixes: ['_t1.nii.gz', '_t2.nii.gz', '_flair.nii.gz', '_t1ce.nii.gz']
+    keys: ['T1', 'T2', 'FLAIR', 'T1_TRA_C']
+
+data:
+  json_dir: /path/to/downstream_splits
+  validation_fraction: 0.2
+  feature_cache_dir: cache/downstream_features
+  num_workers: 4
+
+image:
+  model: MedNeXt
+  model_size: L
+  img_dim: 1024
+  grn: true
+  do_res: true
+  modal_embedding_dim: 64
+  modalities: ['T1', 'T2', 'FLAIR', 'DWI', 'ADC', 'T1_TRA_C', 'T1_SAG', 'T1_SAG_C']
+  target_spacing: [1.5, 1.5, 1.5]
+  resize_shape: [40, 320, 320]
+  crop_shape: [32, 256, 256]
+  normalize:
+    p_low: 1
+    p_high: 99
+    out_range: [-1.0, 1.0]
+
+head:
+  hidden_dims: [1024, 512]
+  layernorm: true
+  dropout: 0.2
+
+trainer:
+  epochs: 100
+  batch_size: 16
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  class_weight_alpha: 0.5
+  tune_threshold: true
+  threshold_metric: balanced_acc
+  best_model_metric: balanced_acc
+  warmup_epochs: 5
+  early_stopping_patience: 6
+  max_grad_norm: 1.0
+  use_bf16: true
